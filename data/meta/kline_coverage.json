@@ -1,5 +1,5 @@
 {
-  "target_date": "2026-11-30",
+  "target_date": "2026-12-01",
   "stocks": 711,
   "expected_series": 1422,
   "usable_series": 1422,
@@ -9,7 +9,7 @@
     "601198:raw"
   ],
   "partial_history": [],
-  "updated_at": "2026-11-30T23:11:05+00:00",
+  "updated_at": "2026-12-01T12:06:31+00:00",
   "repairs": [
     {
       "code": "601198",
