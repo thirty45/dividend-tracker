@@ -1,16 +1,36 @@
 {
-  "target_date": "2026-12-11",
+  "target_date": "2026-12-14",
   "stocks": 711,
   "expected_series": 1422,
   "usable_series": 1422,
   "missing": [],
   "stale": [
+    "001308:qfq",
+    "001337:qfq",
     "601198:qfq",
     "601198:raw"
   ],
-  "partial_history": [],
-  "updated_at": "2026-12-12T03:27:23+00:00",
+  "partial_history": [
+    "001328:qfq"
+  ],
+  "updated_at": "2026-12-14T12:09:17+00:00",
   "repairs": [
+    {
+      "code": "001337",
+      "mode": "kline",
+      "status": "failed",
+      "errors": [
+        "前复权重叠比例不一致，需重新核验完整历史"
+      ]
+    },
+    {
+      "code": "001308",
+      "mode": "kline",
+      "status": "failed",
+      "errors": [
+        "前复权重叠比例不一致，需重新核验完整历史"
+      ]
+    },
     {
       "code": "601198",
       "mode": "kline",
@@ -26,7 +46,13 @@
       "errors": [
         "各数据源均未取到 2026-09-14 之后的K线"
       ]
+    },
+    {
+      "code": "001328",
+      "mode": "kline",
+      "status": "preserved",
+      "errors": []
     }
   ],
-  "stale_ratio": 0.0014
+  "stale_ratio": 0.0028
 }
