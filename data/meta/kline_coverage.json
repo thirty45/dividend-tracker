@@ -9,26 +9,8 @@
     "601198:raw"
   ],
   "partial_history": [],
-  "updated_at": "2026-12-18T12:07:34+00:00",
+  "updated_at": "2026-12-18T16:16:18+00:00",
   "repairs": [
-    {
-      "code": "002223",
-      "mode": "kline",
-      "status": "updated",
-      "count": 4455,
-      "start": "2008-04-18",
-      "end": "2026-12-18",
-      "errors": []
-    },
-    {
-      "code": "600196",
-      "mode": "kline",
-      "status": "updated",
-      "count": 6793,
-      "start": "1998-08-07",
-      "end": "2026-12-18",
-      "errors": []
-    },
     {
       "code": "601198",
       "mode": "kline",
