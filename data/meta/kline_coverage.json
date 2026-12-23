@@ -1,5 +1,5 @@
 {
-  "target_date": "2026-12-22",
+  "target_date": "2026-12-23",
   "stocks": 711,
   "expected_series": 1422,
   "usable_series": 1422,
@@ -9,8 +9,26 @@
     "601198:raw"
   ],
   "partial_history": [],
-  "updated_at": "2026-12-22T17:31:25+00:00",
+  "updated_at": "2026-12-23T12:06:04+00:00",
   "repairs": [
+    {
+      "code": "600026",
+      "mode": "kline",
+      "status": "updated",
+      "count": 5813,
+      "start": "2002-05-23",
+      "end": "2026-12-23",
+      "errors": []
+    },
+    {
+      "code": "600938",
+      "mode": "kline",
+      "status": "updated",
+      "count": 1135,
+      "start": "2022-04-21",
+      "end": "2026-12-23",
+      "errors": []
+    },
     {
       "code": "601198",
       "mode": "kline",
