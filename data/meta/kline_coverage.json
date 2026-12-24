@@ -9,62 +9,8 @@
     "601198:raw"
   ],
   "partial_history": [],
-  "updated_at": "2026-12-24T11:59:46+00:00",
+  "updated_at": "2026-12-24T17:11:33+00:00",
   "repairs": [
-    {
-      "code": "600023",
-      "mode": "kline_raw",
-      "status": "updated",
-      "count": 3165,
-      "start": "2013-12-19",
-      "end": "2026-12-24",
-      "errors": []
-    },
-    {
-      "code": "600737",
-      "mode": "kline",
-      "status": "updated",
-      "count": 7243,
-      "start": "1996-07-31",
-      "end": "2026-12-24",
-      "errors": []
-    },
-    {
-      "code": "600211",
-      "mode": "kline",
-      "status": "updated",
-      "count": 6411,
-      "start": "1999-07-21",
-      "end": "2026-12-24",
-      "errors": []
-    },
-    {
-      "code": "600161",
-      "mode": "kline",
-      "status": "updated",
-      "count": 6684,
-      "start": "1998-06-16",
-      "end": "2026-12-24",
-      "errors": []
-    },
-    {
-      "code": "601088",
-      "mode": "kline",
-      "status": "updated",
-      "count": 4593,
-      "start": "2007-10-09",
-      "end": "2026-12-24",
-      "errors": []
-    },
-    {
-      "code": "601598",
-      "mode": "kline_raw",
-      "status": "updated",
-      "count": 1924,
-      "start": "2019-01-18",
-      "end": "2026-12-24",
-      "errors": []
-    },
     {
       "code": "601198",
       "mode": "kline",
