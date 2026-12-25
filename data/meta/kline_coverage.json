@@ -1,5 +1,5 @@
 {
-  "target_date": "2026-12-24",
+  "target_date": "2026-12-25",
   "stocks": 711,
   "expected_series": 1422,
   "usable_series": 1422,
@@ -9,8 +9,53 @@
     "601198:raw"
   ],
   "partial_history": [],
-  "updated_at": "2026-12-24T17:11:33+00:00",
+  "updated_at": "2026-12-25T12:01:07+00:00",
   "repairs": [
+    {
+      "code": "600519",
+      "mode": "kline",
+      "status": "updated",
+      "count": 6072,
+      "start": "2001-08-27",
+      "end": "2026-12-25",
+      "errors": []
+    },
+    {
+      "code": "600004",
+      "mode": "kline",
+      "status": "updated",
+      "count": 5698,
+      "start": "2003-04-28",
+      "end": "2026-12-25",
+      "errors": []
+    },
+    {
+      "code": "002763",
+      "mode": "kline_raw",
+      "status": "updated",
+      "count": 2807,
+      "start": "2015-06-10",
+      "end": "2026-12-25",
+      "errors": []
+    },
+    {
+      "code": "600585",
+      "mode": "kline",
+      "status": "updated",
+      "count": 5980,
+      "start": "2002-02-07",
+      "end": "2026-12-25",
+      "errors": []
+    },
+    {
+      "code": "603929",
+      "mode": "kline_raw",
+      "status": "updated",
+      "count": 2425,
+      "start": "2016-12-30",
+      "end": "2026-12-25",
+      "errors": []
+    },
     {
       "code": "601198",
       "mode": "kline",
@@ -26,6 +71,15 @@
       "errors": [
         "各数据源均未取到 2026-09-14 之后的K线"
       ]
+    },
+    {
+      "code": "603688",
+      "mode": "kline_raw",
+      "status": "updated",
+      "count": 2953,
+      "start": "2014-10-31",
+      "end": "2026-12-25",
+      "errors": []
     }
   ],
   "stale_ratio": 0.0014
