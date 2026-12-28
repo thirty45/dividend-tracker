@@ -9,44 +9,8 @@
     "601198:raw"
   ],
   "partial_history": [],
-  "updated_at": "2026-12-28T11:55:56+00:00",
+  "updated_at": "2026-12-28T20:41:17+00:00",
   "repairs": [
-    {
-      "code": "301363",
-      "mode": "kline_raw",
-      "status": "updated",
-      "count": 1024,
-      "start": "2022-10-12",
-      "end": "2026-12-28",
-      "errors": []
-    },
-    {
-      "code": "603858",
-      "mode": "kline",
-      "status": "updated",
-      "count": 2456,
-      "start": "2016-11-18",
-      "end": "2026-12-28",
-      "errors": []
-    },
-    {
-      "code": "601231",
-      "mode": "kline",
-      "status": "updated",
-      "count": 3593,
-      "start": "2012-02-20",
-      "end": "2026-12-28",
-      "errors": []
-    },
-    {
-      "code": "603866",
-      "mode": "kline",
-      "status": "updated",
-      "count": 2677,
-      "start": "2015-12-22",
-      "end": "2026-12-28",
-      "errors": []
-    },
     {
       "code": "601198",
       "mode": "kline",
