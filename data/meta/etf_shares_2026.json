@@ -4,7 +4,7 @@
   "display_unit": "亿份",
   "source_unit": "万份",
   "calendar_source": "上交所全市场ETF总份额日表；深交所已核验行和股票市场快照仅补充有效交易日，不取目标ETF交集",
-  "as_of": "2026-12-29",
+  "as_of": "2026-12-30",
   "calendar": [
     "2026-01-05",
     "2026-01-06",
@@ -245,7 +245,8 @@
     "2026-12-24",
     "2026-12-25",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
   ],
   "coverage": {
     "SSE_checked_dates": [
@@ -507,32 +508,33 @@
       "2026-12-24",
       "2026-12-25",
       "2026-12-28",
-      "2026-12-29"
+      "2026-12-29",
+      "2026-12-30"
     ],
     "SSE_missing_codes": {},
     "SZSE_ranges": {
       "159919": [
         {
           "start": "2026-01-01",
-          "end": "2026-12-29"
+          "end": "2026-12-30"
         }
       ],
       "159915": [
         {
           "start": "2026-01-01",
-          "end": "2026-12-29"
+          "end": "2026-12-30"
         }
       ],
       "159922": [
         {
           "start": "2026-01-01",
-          "end": "2026-12-29"
+          "end": "2026-12-30"
         }
       ],
       "159901": [
         {
           "start": "2026-01-01",
-          "end": "2026-12-29"
+          "end": "2026-12-30"
         }
       ]
     },
@@ -2223,6 +2225,13 @@
           "raw_shares": 2699526.68,
           "source_unit": "万份",
           "shares_billion": 269.952668
+        },
+        {
+          "code": "510050",
+          "date": "2026-12-30",
+          "raw_shares": 2720586.68,
+          "source_unit": "万份",
+          "shares_billion": 272.058668
         }
       ]
     },
@@ -3910,6 +3919,13 @@
           "raw_shares": 6815028.77,
           "source_unit": "万份",
           "shares_billion": 681.502877
+        },
+        {
+          "code": "510300",
+          "date": "2026-12-30",
+          "raw_shares": 6824118.77,
+          "source_unit": "万份",
+          "shares_billion": 682.411877
         }
       ]
     },
@@ -5597,6 +5613,13 @@
           "raw_shares": 1435536.86,
           "source_unit": "万份",
           "shares_billion": 143.553686
+        },
+        {
+          "code": "510500",
+          "date": "2026-12-30",
+          "raw_shares": 1437416.86,
+          "source_unit": "万份",
+          "shares_billion": 143.741686
         }
       ]
     },
@@ -7284,6 +7307,13 @@
           "raw_shares": 10789466.82,
           "source_unit": "万份",
           "shares_billion": 1078.946682
+        },
+        {
+          "code": "588000",
+          "date": "2026-12-30",
+          "raw_shares": 10817666.82,
+          "source_unit": "万份",
+          "shares_billion": 1081.766682
         }
       ]
     },
@@ -8971,6 +9001,13 @@
           "raw_shares": 8515962.81,
           "source_unit": "万份",
           "shares_billion": 851.596281
+        },
+        {
+          "code": "588080",
+          "date": "2026-12-30",
+          "raw_shares": 8510862.81,
+          "source_unit": "万份",
+          "shares_billion": 851.086281
         }
       ]
     },
@@ -10658,6 +10695,13 @@
           "raw_shares": 2131491.66,
           "source_unit": "万份",
           "shares_billion": 213.149166
+        },
+        {
+          "code": "159919",
+          "date": "2026-12-30",
+          "raw_shares": 2143461.66,
+          "source_unit": "万份",
+          "shares_billion": 214.346166
         }
       ]
     },
@@ -12345,6 +12389,13 @@
           "raw_shares": 6827545.49,
           "source_unit": "万份",
           "shares_billion": 682.754549
+        },
+        {
+          "code": "159915",
+          "date": "2026-12-30",
+          "raw_shares": 6868645.49,
+          "source_unit": "万份",
+          "shares_billion": 686.864549
         }
       ]
     },
@@ -14032,6 +14083,13 @@
           "raw_shares": 988767.67,
           "source_unit": "万份",
           "shares_billion": 98.876767
+        },
+        {
+          "code": "159922",
+          "date": "2026-12-30",
+          "raw_shares": 977067.67,
+          "source_unit": "万份",
+          "shares_billion": 97.706767
         }
       ]
     },
@@ -15719,12 +15777,19 @@
           "raw_shares": 123123.49,
           "source_unit": "万份",
           "shares_billion": 12.312349
+        },
+        {
+          "code": "159901",
+          "date": "2026-12-30",
+          "raw_shares": 124733.49,
+          "source_unit": "万份",
+          "shares_billion": 12.473349
         }
       ]
     }
   ],
-  "updated_at": "2026-12-30T14:24:37Z",
-  "last_success_at": "2026-12-30T14:24:37Z",
+  "updated_at": "2026-12-30T17:32:31Z",
+  "last_success_at": "2026-12-30T17:32:31Z",
   "stale": false,
   "errors": []
 }
