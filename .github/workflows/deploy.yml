@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['app.js', 'index.html', 'style.css', 'pipeline/repair_kline.py', 'pipeline/sources_market.py', '.github/workflows/deploy.yml']
+    paths: ['app.js', 'index.html', 'style.css', 'indices.js', 'indices.css', 'vendor/**', 'data/indices/**', 'requirements-indices.txt', 'data/meta/price_deviation_1000.json', 'pipeline/price_deviation*.py', 'pipeline/weekly_yin.py', 'pipeline/kline.py', 'pipeline/hk.py', 'pipeline/etf_shares.py', 'data/meta/etf_shares_*.json', 'config.json', 'pipeline/update_daily.py', 'pipeline/indices.py', 'pipeline/index_public.py', 'pipeline/repair_kline.py', 'pipeline/sources_market.py', '.github/workflows/deploy.yml']
 permissions:
   contents: read
   pages: write
@@ -37,6 +37,11 @@ jobs:
         run: python pipeline/repair_kline.py --repair --recent-first
         env:
           PYTHONUNBUFFERED: '1'
+      - name: 更新周阴线与1000日偏离筛选
+        run: |
+          python -m pipeline.weekly_yin
+          python -m pipeline.price_deviation
+          python -m pipeline.price_deviation_fundamentals --refresh-dividends --refresh-profits
       - name: 保存补齐后的K线缓存
         if: always()
         continue-on-error: true

@@ -102,3 +102,34 @@ def align_adjusted_history(old, new):
     if abs(factor - 1) <= 0.0001:
         return old
     return [dict(b, **{k: b[k] * factor for k in ("o", "c", "h", "l")}) for b in old]
+
+
+def weekly_yin_fields(bars, asof=None):
+    """前复权日K按ISO交易周聚合；含未结束的最新周，至少5根连续阴线。"""
+    result = {"yin5w": False, "yin_weeks": 0, "pct_5w": None,
+              "yin5w_asof": "", "yin5w_ready": False}
+    if not valid_bars(bars):
+        return result
+    result["yin5w_asof"] = bars[-1]["d"]
+    if asof:
+        current = datetime.date.fromisoformat(asof)
+        last = datetime.date.fromisoformat(bars[-1]["d"])
+        if last > current or last.isocalendar()[:2] != current.isocalendar()[:2]:
+            return result
+    weeks = []
+    for bar in bars:
+        key = datetime.date.fromisoformat(bar["d"]).isocalendar()[:2]
+        if not weeks or weeks[-1][0] != key:
+            weeks.append([key, bar["o"], bar["c"]])
+        else:
+            weeks[-1][2] = bar["c"]
+    if len(weeks) < 5 or any(w[1] <= 0 or w[2] <= 0 for w in weeks[-5:]):
+        return result
+    result["yin5w_ready"] = True
+    for _, opening, closing in reversed(weeks):
+        if closing >= opening:
+            break
+        result["yin_weeks"] += 1
+    result["yin5w"] = result["yin_weeks"] >= 5
+    result["pct_5w"] = round((weeks[-1][2] / weeks[-5][1] - 1) * 100, 2)
+    return result

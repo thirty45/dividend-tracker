@@ -1,7 +1,7 @@
 /* 红利股票跟踪 - 前端逻辑（原生JS + ECharts） */
 "use strict";
 /* 版本标识：控制台输入 window.APP_VERSION 可确认浏览器加载的是否最新版（排查缓存用） */
-const APP_VERSION = "2026-10-24-backtest-v2";
+const APP_VERSION = "2026-12-30-integrated-v1";
 try { console.log("[红利股] app.js 版本:", APP_VERSION); } catch (e) { /* 忽略 */ }
 
 window.APP_VERSION = APP_VERSION;
@@ -71,6 +71,9 @@ const state = {
   cbonds: { listed: [], pending: [] },
   dmaLow30: null,
   ma60YearLow: null,
+  etfShares: null, etfShareChart: null, etfShareDetailRequest: 0,
+  priceDeviation1000: null,
+  priceDeviationFundamentals: null,
   rebalance: null,
   hkStocks: [], hkSnap: null, hkPy: null, hkLoaded: false,
   hkSort: { k: "dy", asc: false }, hkSearch: "",
@@ -89,6 +92,7 @@ const state = {
   boardsSearch: "",                // 板块搜索词
   cbondsSearch: "",                // 可转债搜索词
   backtest: null, backtestEquity: null, backtestLoaded: false, backtestChart: null,
+  indicesSearch: "",
 };
 
 const fmt = (v, d = 2) =>
@@ -114,9 +118,19 @@ function initials(name) {
   return "";
 }
 
+function chinaYear() {
+  return Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Shanghai", year: "numeric" }).format(Date.now()));
+}
+
+function belowYieldFloor(stock, floor) {
+  const y = stock.dy_ttm_raw ?? stock.dy;
+  return Number.isFinite(y) && y < floor && Math.abs(y - floor) > Math.abs(floor) * 1e-12;
+}
+
 async function load() {
   try {
-    const [snap, b, fnd, cbd, ins, dma, ma60, reb] = await Promise.all([
+    const year = chinaYear();
+    const [snap, b, fnd, cbd, ins, dma, ma60, reb, deviation, fundamentals, etfShares, config] = await Promise.all([
       readJSON("data/snapshot.json"),
       readJSON("data/meta/boards.json").catch(() => null),
       readJSON("data/funds.json").catch(() => null),
@@ -125,9 +139,26 @@ async function load() {
       readJSON("data/meta/dma_low30.json").catch(() => null),
       readJSON("data/meta/ma60_year_low.json").catch(() => null),
       readJSON("data/meta/rebalance.json").catch(() => null),
+      readJSON("data/meta/price_deviation_1000.json").catch(() => null),
+      readJSON("data/meta/price_deviation_fundamentals.json").catch(() => null),
+      readJSON("data/meta/etf_shares_" + year + ".json").catch(() => null),
+      readJSON("config.json").catch(() => null),
     ]);
     if (!snap || !Array.isArray(snap.items)) throw new Error("股票快照格式不正确");
-    const snapshotItems = snap.items.filter((s) => s && !isExcludedCode(s.code));
+    state.etfShares = etfShares && etfShares.year === year ? etfShares : null;
+    if (!state.etfShares?.calendar?.length) {
+      // 跨年尚无新记录时保留最近一年的曲线，页面标明实际年份。
+      const savedYear = Math.min(year - 1, Number(snap.date?.slice(0, 4)));
+      if (Number.isInteger(savedYear) && savedYear >= 2026) {
+        const prior = await readJSON("data/meta/etf_shares_" + savedYear + ".json").catch(() => null);
+        if (prior?.year === savedYear && prior.calendar?.length) state.etfShares = prior;
+      }
+    }
+    // 兼容重建股票池之前的快照。历史快照只存两位小数，新快照用未舍入值。
+    const floor = config?.min_ttm_yield_pct ?? 1;
+    const lowYield = new Set(snap.items.filter(s => s && belowYieldFloor(s, floor)).map(s => s.code));
+    const inPool = s => s && !isExcludedCode(s.code) && !lowYield.has(s.code);
+    const snapshotItems = snap.items.filter(inPool);
     state.snapshot = Object.assign({}, snap, {
       total: snapshotItems.length, items: snapshotItems,
     });
@@ -137,14 +168,17 @@ async function load() {
     state.cbonds = Object.assign({}, cbd, { listed: cbd && Array.isArray(cbd.listed) ? cbd.listed : [],
       pending: cbd && Array.isArray(cbd.pending) ? cbd.pending : [] });
     state.insiders = ins && Array.isArray(ins.items)
-      ? ins.items.filter((x) => !isExcludedCode(x && x.code)) : [];
+      ? ins.items.filter(inPool) : [];
     state.dmaLow30 = dma && Array.isArray(dma.items) ? Object.assign({}, dma, {
-      items: dma.items.filter((x) => !isExcludedCode(x && x.code)),
+      items: dma.items.filter(inPool),
     }) : null;
     state.ma60YearLow = ma60 && Array.isArray(ma60.items) ? Object.assign({}, ma60, {
-      items: ma60.items.filter((x) => !isExcludedCode(x && x.code)),
+      items: ma60.items.filter(inPool),
     }) : null;
     state.rebalance = reb && Array.isArray(reb.events) ? reb : null;
+    state.priceDeviation1000 = deviation && Array.isArray(deviation.items) ? deviation : null;
+    state.priceDeviationFundamentals = fundamentals && fundamentals.date === snap.date
+      ? fundamentals.items : null;
     state.pyMap = new Map();
     state.stocks.forEach((s) => state.pyMap.set(s.code, initials(s.name || "")));
     state.watch = loadWatch();
@@ -152,6 +186,7 @@ async function load() {
     $("#meta").textContent =
       "数据日期 " + snap.date + " · 更新于(北京) " + toBJ(snap.updated_at) +
       " · 股票 " + state.stocks.length + " 只" +
+      (floor > 0 ? "（剔除 TTM 股息率低于 " + floor + "% 的股票）" : "") +
       (state.funds.length ? " · 基金 " + state.funds.length + " 只" : "") +
       (cbTotal ? " · 转债 " + cbTotal + " 只" : "");
     route();
@@ -284,12 +319,26 @@ function renderBoards() {
   );
 }
 
+function centerActiveTab() {
+  const activeTab = document.querySelector(".tabs button.active");
+  if (activeTab && activeTab.parentElement.scrollWidth > activeTab.parentElement.clientWidth) {
+    const strip = activeTab.parentElement;
+    strip.scrollLeft += activeTab.getBoundingClientRect().left - strip.getBoundingClientRect().left
+      - (strip.clientWidth - activeTab.offsetWidth) / 2;
+  }
+}
+
 function showView(name) {
+  if (state.view === "indices" && name !== "indices" && window.IndexDashboard) {
+    window.IndexDashboard.leave();
+  }
   if (state.view !== name) {
     ++state.detailRequest; ++state.hkDetailRequest; ++state.fundDetailRequest;
+    ++state.etfShareDetailRequest;
+    if (state.etfShareChart) { state.etfShareChart.dispose(); state.etfShareChart = null; }
   }
   ["list", "boards", "detail", "tag", "funds", "fund-detail", "cbonds",
-   "hk", "hk-detail", "social", "soe", "quality", "watchlist", "backtest"].forEach((v) => {
+   "hk", "hk-detail", "social", "soe", "quality", "watchlist", "backtest", "indices", "etf-share-detail"].forEach((v) => {
     const el = $("#view-" + v);
     if (el) el.hidden = v !== name;
   });
@@ -305,12 +354,17 @@ function showView(name) {
   $("#tab-watch").classList.toggle("active", name === "watchlist");
   const tabBt = $("#tab-backtest");
   if (tabBt) tabBt.classList.toggle("active", name === "backtest");
+  const tabIndices = $("#tab-indices");
+  if (tabIndices) tabIndices.classList.toggle("active", name === "indices");
   state.view = name;
+  centerActiveTab();
   const searchKey = { list: "search", detail: "search", tag: "search", boards: "boardsSearch",
     funds: "fundSearch", "fund-detail": "fundSearch", hk: "hkSearch", "hk-detail": "hkSearch",
     cbonds: "cbondsSearch", social: "socialSearch", soe: "soeSearch",
-    quality: "qualitySearch", watchlist: "watchSearch" }[name];
+    quality: "qualitySearch", watchlist: "watchSearch", indices: "indicesSearch" }[name];
   if (searchKey && $("#search")) $("#search").value = state[searchKey] || "";
+  if ($("#search")) $("#search").placeholder = name === "indices"
+    ? "输入指数代码 / 名称，回车切换" : "搜索代码 / 名称 / 行业 / 标签";
   window.scrollTo(0, 0);
 }
 
@@ -1052,6 +1106,21 @@ function renderHkList() {
   );
 }
 
+// 连续至少5周阴线：包含未结束的本周，跌幅较大的排前面。
+function weeklyYinBlock(all) {
+  const candidates = all.filter(s => s.yin5w_ready && s.yin5w && Number.isFinite(s.pct_5w))
+    .sort((a, b) => a.pct_5w - b.pct_5w || String(a.code).localeCompare(String(b.code))).slice(0, 10);
+  const unavailable = all.filter(s => !s.yin5w_ready).length;
+  const note = "前复权 · 含本周 · 近5周涨跌幅%";
+  const rows = candidates.map((s, i) => `<li title="连续${fmt(s.yin_weeks, 0)}周阴线；K线截至${esc(s.yin5w_asof || '—')}">` +
+    `<span class="rk">${i + 1}</span><span class="rc" data-code="${esc(s.code)}">${esc(s.name)}(${esc(s.code)})</span>` +
+    `<span class="rv num ${s.pct_5w < 0 ? 'green' : s.pct_5w > 0 ? 'red' : ''}">${s.pct_5w > 0 ? '+' : ''}${fmt(s.pct_5w)}%</span></li>`).join("");
+  return `<div class="rank-block rank-weekly-yin"><div class="rank-title" style="color:#dc2626">连续5周阴线</div>` +
+    `<div class="muted" style="font-size:11px;margin-bottom:6px">${note}</div><ol class="rank-list">` +
+    (rows || `<li class="rank-empty">${all.length && unavailable === all.length ? '周K数据不足或过期，暂无法判断' : '当前暂无满足条件的股票'}</li>`) +
+    `</ol>${unavailable ? `<div class="muted" style="font-size:11px">${unavailable}只周K数据不足或过期，未参与筛选</div>` : ''}</div>`;
+}
+
 function renderHkRankings() {
   const box = $("#hk-rankings");
   if (!box) return;
@@ -1082,7 +1151,7 @@ function renderHkRankings() {
   box.innerHTML = block("股息率TTM Top10", highDy, "dy") +
     block("连跌7天", down7, "pct_7d", "今日暂无满足条件的股票") +
     block("连续7天阴线", yin7, "pct_7d", "今日暂无满足条件的股票") +
-    block("连续7天阳线", yang7, "pct_7d", "今日暂无满足条件的股票");
+    block("连续7天阳线", yang7, "pct_7d", "今日暂无满足条件的股票") + weeklyYinBlock(all);
   box.querySelectorAll(".rc").forEach((el) =>
     el.addEventListener("click", () => { location.hash = "#/hk/" + el.dataset.code; })
   );
@@ -2100,7 +2169,13 @@ function renderBacktest() {
 
 function route() {
   const h = location.hash || "#/";
-  const detailRoute = h.match(/^#\/(stock|fund|hk|tag)\/(.*)$/);
+  if (/^#\/indices(?:\/|$)/.test(h)) {
+    showView("indices");
+    if (window.IndexDashboard) window.IndexDashboard.open(h.split("/")[2] || "000300");
+    else $("#view-indices").textContent = "指数模块加载失败，请刷新页面重试。";
+    return;
+  }
+  const detailRoute = h.match(/^#\/(stock|fund|hk|tag|etf-share)\/(.*)$/);
   if (detailRoute) {
     let code;
     try { code = decodeURIComponent(detailRoute[2]); } catch (e) { code = ""; }
@@ -2166,6 +2241,10 @@ function route() {
     openFundDetail(decodeURIComponent(h.slice(7)));
     return;
   }
+  if (h.startsWith("#/etf-share/")) {
+    openEtfShareDetail(decodeURIComponent(h.slice(12)));
+    return;
+  }
   if (h.startsWith("#/funds")) {
     renderFunds();
     showView("funds");
@@ -2192,6 +2271,7 @@ function route() {
   renderList();
   try { renderRebalance(); } catch (e) { /* 调仓提醒异常不影响页面 */ }
   try { renderRankings(); } catch (e) { /* 单个榜单异常不影响页面 */ }
+  try { renderEtfShareHome(); } catch (e) { console.error("ETF份额表渲染失败:", e); }
   try { renderInsiderRank(); } catch (e) { /* 单个榜单异常不影响页面 */ }
   try { renderHomeCbonds(); } catch (e) { /* 可转债公告表异常不影响页面 */ }
   showView("list");
@@ -2211,6 +2291,74 @@ function renderTagView(tag) {
     })
   );
   showView("tag");
+}
+
+function priceDeviationHTML() {
+  const payload = state.priceDeviation1000;
+  const currentDate = state.snapshot?.date;
+  const params = payload?.params;
+  const usable = payload && Array.isArray(payload.items) && payload.date === currentDate &&
+    params?.window === 1000 && params.ddof === 0 && params.price_basis === "qfq";
+  const stocks = new Map(state.stocks.map((stock) => [String(stock.code), stock]));
+  const eligible = usable ? payload.items.filter((row) => row &&
+    stocks.has(String(row.code)) && !isExcludedCode(row.code) && row.date === currentDate &&
+    row.samples === 1000 && typeof row.zscore === "number" && Number.isFinite(row.zscore) &&
+    Number.isFinite(row.close) && Number.isFinite(row.mean) && Number.isFinite(row.std) && row.std > 0) : [];
+  const bands = [{ min: -2.5, max: -1.7, label: "−2.5 至 −1.7" },
+    { min: -1, max: -0.7, label: "−1 至 −0.7" }];
+  const cards = bands.map((band, index) => {
+    // 用原始精度筛选，四舍五入只用于显示；两个区间均包含端点。
+    const rows = eligible.filter((row) => row.zscore >= band.min && row.zscore <= band.max)
+      .sort((a, b) => a.zscore - b.zscore || String(a.code).localeCompare(String(b.code)));
+    let body;
+    if (!usable) {
+      body = '<div class="rank-dma-empty" role="status">' +
+        (payload && payload.date !== currentDate
+          ? "筛选数据尚未更新至 " + esc(currentDate || "最新行情日")
+          : "1000 日筛选数据暂不可用") + '</div>';
+    } else if (!rows.length) {
+      body = '<div class="rank-dma-empty">当前没有满足此区间条件的股票</div>';
+    } else {
+      body = '<div class="rank-dma-scroll rank-deviation-scroll"><table class="rank-dma-table rank-deviation-table">' +
+        '<thead><tr><th>名称（代码）</th><th class="num">近 5 年平均<br>TTM 股息率</th>' +
+        '<th class="num">连续盈利年数</th><th>近 5 年<br>有单季亏损</th><th class="num">偏离值</th></tr></thead><tbody>' +
+        rows.map((row) => {
+          const code = String(row.code);
+          const stock = stocks.get(code);
+          const financials = state.priceDeviationFundamentals?.[code];
+          const yield5 = financials?.dividend_yield_ttm_5y;
+          const years = financials?.profitable_years;
+          const loss = financials?.quarterly_loss_5y;
+          const yieldText = Number.isFinite(yield5) ? fmt(yield5) + '%' : '—';
+          const yearsText = Number.isInteger(years) && years >= 0
+            ? (financials.profitable_years_at_least ? '≥' : '') + years + ' 年' : '—';
+          const lossText = loss === true ? '是' : loss === false ? '否' : '资料不足';
+          const lossTitle = loss === true && financials.loss_quarter
+            ? ' title="最近亏损季度截至 ' + esc(financials.loss_quarter) + '"' : '';
+          return '<tr data-code="' + esc(code) + '"><td class="dma-name"><a href="#/stock/' +
+            encodeURIComponent(code) + '">' + esc(stock.name || row.name || code) + '（' + esc(code) + '）</a></td>' +
+            '<td class="num">' + yieldText + '</td><td class="num">' + yearsText + '</td>' +
+            '<td' + lossTitle + '>' + lossText + '</td><td class="num deviation-value">' + fmt(row.zscore, 4) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    return '<section class="rank-block rank-dma rank-deviation" aria-labelledby="deviation-band-' + index + '">' +
+      '<div class="rank-title"><span id="deviation-band-' + index + '">偏离值 ' + band.label + '</span>' +
+      '<span class="rank-dma-count">' + (usable ? rows.length + ' 只' : '—') + '</span></div>' + body + '</section>';
+  }).join('');
+  const coverage = payload?.coverage;
+  let note = '数据日期：' + esc(usable ? payload.date : currentDate || '—') + '。';
+  if (usable && coverage) {
+    const n = (key) => Number.isInteger(coverage[key]) && coverage[key] >= 0 ? coverage[key] : 0;
+    note += '原始快照中可计算 ' + n('eligible') + ' / ' + n('total') + ' 只；未参与：不足 1000 天 ' + n('insufficient') +
+      ' 只、日期未对齐 ' + n('stale') + ' 只、标准差为 0 ' + n('zero_std') +
+      ' 只、缺失或无效 ' + (n('missing') + n('invalid')) + ' 只。';
+  }
+  return '<div class="price-deviation-screen"><div class="rank-title">1000 日收盘价偏离筛选</div>' +
+    '<p class="deviation-formula">（收盘价 − 1000 日均价）÷ 1000 日标准差</p>' +
+    '<p class="deviation-note">前复权 · 最近 1000 个交易日（含当日）· 总体标准差 · 区间含端点</p>' +
+    '<div class="price-deviation-grid">' + cards + '</div>' +
+    '<p class="deviation-note deviation-coverage">股息率取近 60 个月各月末 TTM 均值（当月截至行情日）。盈利按归母净利润计算，年度记录未覆盖完整时标为“≥”。</p>' +
+    '<p class="deviation-note deviation-coverage">' + note + '</p></div>';
 }
 
 function renderRankings() {
@@ -2337,13 +2485,13 @@ function renderRankings() {
   const bollDmaSide = `<div class="rank-side">` +
     block("连续3天跌破布林下轨", boll3, "boll_days", "今日暂无满足条件的股票", true) +
     dmaTable(dmaRows) + `</div>`;
-  box.innerHTML = ma60Table(ma60Rows) +
+  box.innerHTML = priceDeviationHTML() + ma60Table(ma60Rows) +
     block("银行股息率 Top10", banks, "dy") +
     block("连续分红≥5年 · 近1月涨幅 Top10", up, "pct_1m") +
     block("连续分红≥5年 · 近1月跌幅 Top10", down, "pct_1m") +
     block("连跌7天", down7, "pct_7d", "今日暂无满足条件的股票") +
     block("连续7天阴线", yin7, "pct_7d", "今日暂无满足条件的股票") +
-    block("连续7天阳线", yang7, "pct_7d", "今日暂无满足条件的股票") + bollDmaSide;
+    block("连续7天阳线", yang7, "pct_7d", "今日暂无满足条件的股票") + weeklyYinBlock(all) + bollDmaSide;
   box.querySelectorAll(".rc").forEach((el) =>
     el.addEventListener("click", () => { location.hash = "#/stock/" + el.dataset.code; }));
   box.querySelectorAll(".rank-dma-table tbody tr").forEach((tr) =>
@@ -2667,6 +2815,124 @@ function renderFunds() {
   );
 }
 
+const ETF_SHARE_FALLBACK = [
+  ["510050", "上证50ETF", "SSE"], ["510300", "沪深300ETF", "SSE"],
+  ["510500", "中证500ETF", "SSE"], ["588000", "科创50ETF", "SSE"],
+  ["588080", "科创板50ETF", "SSE"], ["159919", "嘉实沪深300ETF", "SZSE"],
+  ["159915", "创业板ETF", "SZSE"], ["159922", "中证500ETF", "SZSE"],
+  ["159901", "深证100ETF", "SZSE"],
+];
+
+function etfShareYear() {
+  return (state.etfShares && state.etfShares.year) || chinaYear();
+}
+
+function etfShareRecordMap(item) {
+  return new Map((item && Array.isArray(item.records) ? item.records : [])
+    .map((r) => [r.date, r.shares_billion]));
+}
+
+function renderEtfShareHome() {
+  const table = $("#etf-shares-table");
+  const info = $("#etf-shares-info");
+  if (!table || !info) return;
+  const data = state.etfShares;
+  const dates = data && Array.isArray(data.calendar) ? data.calendar.slice(-10) : [];
+  const items = data && Array.isArray(data.items) ? data.items : [];
+  const byCode = new Map(items.map((x) => [x.code, x]));
+  const dateHeads = dates.map((d) => `<th title="${esc(d)}">${esc(d.slice(5))}</th>`).join("");
+  const rows = ETF_SHARE_FALLBACK.map(([code, fallbackName, market]) => {
+    const item = byCode.get(code);
+    const values = etfShareRecordMap(item);
+    return `<tr data-code="${code}" tabindex="0" role="link" aria-label="查看${esc(item && item.name || fallbackName)}年度总份额">
+      <td>${esc(item && item.name || fallbackName)} (${code})<span class="muted"> · ${market}</span></td>
+      ${dates.length ? dates.map((day) => {
+        const value = values.get(day);
+        return `<td class="num">${value == null ? "—" : fmt(value, 2)}</td>`;
+      }).join("") : "<td class=\"muted\">—</td>"}
+    </tr>`;
+  }).join("");
+  table.innerHTML = `<thead><tr><th>ETF（期权标的）</th>${dateHeads || "<th>暂无交易日数据</th>"}</tr></thead><tbody>${rows}</tbody>`;
+  if (!data) {
+    info.textContent = "本年度份额快照尚未生成或暂时无法读取。";
+  } else {
+    const latest = dates[dates.length - 1] || "—";
+    info.textContent = `数据日期 ${latest} · 更新于 ${toBJ(data.updated_at || "")} · 原始单位万份，展示亿份 · 深市T日份额以T+1早间更新为准，近14天持续复核` +
+      (data.stale ? " · 本次抓取未完整，保留已保存数据；空白表示缺少该日数据，不代表0" : "") +
+      " · 点击ETF查看" + data.year + "年曲线";
+    if (data.stale && Array.isArray(data.errors) && data.errors.length) {
+      info.title = data.errors.join("\n");
+    } else info.removeAttribute("title");
+  }
+  table.querySelectorAll("tbody tr[data-code]").forEach((tr) => {
+    const go = () => { location.hash = "#/etf-share/" + tr.dataset.code; };
+    tr.addEventListener("click", go);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+}
+
+async function openEtfShareDetail(code) {
+  showView("etf-share-detail");
+  const requestId = ++state.etfShareDetailRequest;
+  if (state.etfShareChart) { state.etfShareChart.dispose(); state.etfShareChart = null; }
+  const year = etfShareYear();
+  const fallback = ETF_SHARE_FALLBACK.find((x) => x[0] === code);
+  const item = (state.etfShares && Array.isArray(state.etfShares.items)
+    ? state.etfShares.items.find((x) => x.code === code) : null) ||
+    (fallback ? { code, name: fallback[1], exchange: fallback[2], records: [] } : null);
+  if (!item) {
+    showView("list");
+    $("#list-info").textContent = "这不是已配置的沪深 ETF 期权标的。";
+    return;
+  }
+  $("#etf-share-title").textContent = `${item.name || code} (${code})`;
+  $("#etf-share-chart-title").textContent = year + " 年每日总份额（亿份）";
+  $("#etf-share-sub").textContent = `${item.exchange || ""} · ${year}年 · 单位：亿份`;
+  $("#etf-share-detail-note").textContent = "总份额按交易所公布的万份数据折算（÷10,000）；不等同成交量或资产规模。深市T日份额以T+1早间更新为准，近14天持续复核。";
+  resetChart("etfShareChart", "#etf-share-chart", "份额曲线加载中…");
+  let data = state.etfShares;
+  if (!data || data.year !== year) {
+    try {
+      data = await readJSON(`data/meta/etf_shares_${year}.json`);
+      state.etfShares = data;
+    } catch (e) { data = null; }
+  }
+  if (state.etfShareDetailRequest !== requestId || state.view !== "etf-share-detail") return;
+  const freshItem = data && Array.isArray(data.items) ? data.items.find((x) => x.code === code) : item;
+  const records = freshItem && Array.isArray(freshItem.records) ? freshItem.records : [];
+  const recordMap = etfShareRecordMap(freshItem);
+  const dates = data && Array.isArray(data.calendar) ? data.calendar : records.map((r) => r.date);
+  const values = dates.map((day) => recordMap.has(day) ? recordMap.get(day) : null);
+  const latest = records.length ? records[records.length - 1].date : "—";
+  const missingCount = values.filter((v) => v == null).length;
+  $("#etf-share-sub").textContent += ` · 曲线截至 ${latest}` +
+    ` · 交易日缺数 ${missingCount} 天` +
+    (data && data.stale ? " · 数据抓取有缺失，空白日期未补零" : "");
+  const note = $("#etf-share-detail-note");
+  if (data && data.stale && Array.isArray(data.errors) && data.errors.length) {
+    note.textContent += " 本次抓取不完整，保留了可用历史点。详情：" + data.errors.join("；");
+  }
+  if (!dates.length || !records.length) {
+    resetChart("etfShareChart", "#etf-share-chart", "暂无本年度份额数据");
+    return;
+  }
+  const el = $("#etf-share-chart");
+  el.replaceChildren();
+  state.etfShareChart = echarts.init(el);
+  state.etfShareChart.setOption({
+    animation: false,
+    grid: { left: 12, right: 20, top: 28, bottom: 48, containLabel: true },
+    tooltip: { trigger: "axis", valueFormatter: (v) => v == null ? "—" : Number(v).toFixed(4) + " 亿份" },
+    xAxis: { type: "category", data: dates, axisLabel: { fontSize: 10, showMaxLabel: true } },
+    yAxis: { type: "value", scale: true, name: "亿份", axisLabel: { fontSize: 10 } },
+    dataZoom: [{ type: "inside", start: 0, end: 100 },
+      { type: "slider", start: 0, end: 100, height: 16, bottom: 8 }],
+    series: [{ type: "line", data: values, showSymbol: false, smooth: false,
+      connectNulls: false, name: "总份额", lineStyle: { width: 2, color: "#2878d0" },
+      areaStyle: { opacity: 0.08, color: "#2878d0" } }],
+  });
+}
+
 async function openFundDetail(code) {
   showView("fund-detail");
   const requestId = ++state.fundDetailRequest;
@@ -2752,7 +3018,8 @@ window.addEventListener("resize", pinTableHeaders);
 
 function setupEvents() {
   window.addEventListener("resize", () => {
-    [state.chart, state.hkChart, state.fundChart, state.finChart, state.hkFinChart, ...state.trendCharts]
+    centerActiveTab();
+    [state.chart, state.hkChart, state.fundChart, state.etfShareChart, state.finChart, state.hkFinChart, ...state.trendCharts]
       .forEach((chart) => { if (chart) chart.resize(); });
   });
   // 表格容器滚轮处理：鼠标在列表上「上下滚动」→ 列表左右平移看指标；
@@ -2775,7 +3042,9 @@ function setupEvents() {
   pinTableHeaders();
   $("#search").addEventListener("input", (e) => {
     const q = e.target.value;
-    if (state.view === "funds" || state.view === "fund-detail") {
+    if (state.view === "indices") {
+      state.indicesSearch = q;
+    } else if (state.view === "funds" || state.view === "fund-detail") {
       state.fundSearch = q;
       if (state.view === "fund-detail") showView("funds");
       renderFunds();
@@ -2815,6 +3084,11 @@ function setupEvents() {
     if (e.key !== "Enter") return;
     const q = e.target.value.trim().toLowerCase();
     if (!q) return;
+    if (state.view === "indices") {
+      const code = window.IndexDashboard && window.IndexDashboard.find(q);
+      if (code) { e.preventDefault(); location.hash = "#/indices/" + code; }
+      return;
+    }
     const exact = (list) => (list || []).find(
       (s) => (s.name || "").replace(/\s+/g, "").toLowerCase() === q
         || (s.code || "").toLowerCase() === q
@@ -2851,6 +3125,7 @@ function setupEvents() {
   $("#tab-list").addEventListener("click", () => { location.hash = "#/"; });
   $("#tab-boards").addEventListener("click", () => { location.hash = "#/boards"; });
   $("#tab-funds").addEventListener("click", () => { location.hash = "#/funds"; });
+  $("#tab-indices").addEventListener("click", () => { location.hash = "#/indices/000300"; });
   $("#tab-cbonds").addEventListener("click", () => { location.hash = "#/cbonds"; });
   $("#tab-hk").addEventListener("click", () => { location.hash = "#/hk"; });
   $("#tab-social").addEventListener("click", () => { location.hash = "#/social"; });
@@ -2879,6 +3154,7 @@ function setupEvents() {
     if (e.key === "Enter") $("#watch-ok").click();
   });
   $("#back").addEventListener("click", () => { location.hash = "#/"; });
+  $("#etf-share-back").addEventListener("click", () => { location.hash = "#/"; });
   $("#back-fund").addEventListener("click", () => { location.hash = "#/funds"; });
   $("#hk-back").addEventListener("click", () => { location.hash = "#/hk"; });
   $("#tag-back").addEventListener("click", () => { location.hash = "#/"; });
@@ -2985,4 +3261,6 @@ function setupEvents() {
 }
 
 setupEvents();
+// The index page can load independently of the stock snapshot.
+if (/^#\/indices(?:\/|$)/.test(location.hash || "")) route();
 load();

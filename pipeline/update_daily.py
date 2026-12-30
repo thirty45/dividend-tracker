@@ -16,10 +16,13 @@ sys.path.insert(0, BASE)
 
 from pipeline import sources_market as sm  # noqa: E402
 from pipeline import company as comp  # noqa: E402
+from pipeline.price_deviation import (build_price_deviation_payload,
+                                      write_price_deviation_payload,
+                                      rebuild_price_deviation)  # noqa: E402
 from pipeline.kline import (valid_bars, read_series, history_complete,
                             fetched_span_complete,
                             coverage_fields as _coverage_fields,
-                            merge_bars as _merge_bars, align_adjusted_history)
+                            merge_bars as _merge_bars, align_adjusted_history, weekly_yin_fields)
 
 
 def load_config():
@@ -304,7 +307,7 @@ def _empirical_percentile(values, current):
     return sum(value <= current for value in values) / len(values) * 100
 
 
-def enrich_items(items, klines, company_dir, cfg, raw_opens=None, raw_klines=None):
+def enrich_items(items, klines, company_dir, cfg, raw_opens=None, raw_klines=None, asof=None):
     """为每只股票计算派生字段并写回 item（就地修改）。
 
     派生：近1月/近3月涨跌幅、每股收益、每股分红、连续分红年数、是否国有、
@@ -329,6 +332,7 @@ def enrich_items(items, klines, company_dir, cfg, raw_opens=None, raw_klines=Non
         it["down7"] = _streak_down(bars, 7)
         it["yin7"] = _streak_yin(bars, 7)
         it["yang7"] = _streak_yang(bars, 7)
+        it.update(weekly_yin_fields(bars, asof or today.isoformat()))
         # 连续跌破布林带下轨天数（20日 ± 2σ，首页排名框用）
         it["boll_days"] = _boll_below_days(bars)
         # DMA(5,89,36) 白线：历史最低30%按 DIF 历史序列的30%分位判定。
@@ -661,6 +665,11 @@ def main():
           % (trade_date, probe_date, stored.get("date"), stored.get("kline_date")))
     if not args.force and not snapshot_stale and not kline_stale:
         if _all_kline_coverage(codes, kline_dir, raw_dir, kline_target):
+            # 新首页指标即使行情无需刷新，也必须从现有缓存离线重建。
+            deviation = rebuild_price_deviation(data_root, trade_date)
+            print("   1000 日偏离筛选：%d/%d 只可计算"
+                  % (deviation["coverage"]["eligible"], deviation["coverage"]["total"]),
+                  flush=True)
             print("数据已是最新且K线覆盖标记完整(%s)，跳过" % trade_date)
             return 0
         print("日期一致但K线覆盖标记缺失/过期，安排完整回填")
@@ -899,6 +908,7 @@ def main():
             "close": close,
             "pct": v.get("CHANGE_RATE"),
             "dy": round(dy, 2) if dy is not None else None,
+            "dy_ttm_raw": dy,
             "pe": v.get("PE_TTM"),
             "pb": v.get("PB_MRQ"),
             "mv": round(mv, 1) if mv else None,
@@ -910,7 +920,7 @@ def main():
             "ins_down": code in sell_codes,
         })
     # 派生字段：涨跌幅/国企/股息率均值/预期收益率/标签重写
-    enrich_items(items, klines, company_dir, cfg, raw_opens, raw_klines)
+    enrich_items(items, klines, company_dir, cfg, raw_opens, raw_klines, asof=trade_date)
 
     items.sort(key=lambda x: -(x["dy"] if x["dy"] is not None else -1))
 
@@ -991,6 +1001,11 @@ def main():
         json.dump(ma60_payload, f, ensure_ascii=False)
     print("   近一年未跌破60月均、溢价≤10%%且月线最低(不复权): %d 只"
           % len(ma60_payload["items"]),
+          flush=True)
+    deviation = build_price_deviation_payload(items, klines, trade_date)
+    write_price_deviation_payload(deviation, data_root)
+    print("   1000 日偏离筛选：%d/%d 只可计算"
+          % (deviation["coverage"]["eligible"], deviation["coverage"]["total"]),
           flush=True)
 
     # Each successfully refreshed price series was already persisted above.

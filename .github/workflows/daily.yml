@@ -61,10 +61,25 @@ jobs:
         env:
           PYTHONUNBUFFERED: '1'
 
+      - name: 更新沪深 ETF 期权标的总份额
+        id: etfshares
+        continue-on-error: true
+        timeout-minutes: 30
+        run: python -u pipeline/etf_shares.py
+
       - name: 构建可转债数据
         id: cbonds
         continue-on-error: true
         run: python pipeline/cbonds.py
+        env:
+          PYTHONUNBUFFERED: '1'
+
+      - name: 更新指数历史行情与估值
+        id: indices
+        continue-on-error: true
+        run: |
+          python -m pip install -r requirements-indices.txt
+          python pipeline/indices.py
         env:
           PYTHONUNBUFFERED: '1'
 
@@ -103,6 +118,13 @@ jobs:
           KLINE_STALE_WARN_RATIO: '0.10'
           KLINE_STALE_FAIL_RATIO: '0.50'
 
+      - name: 按补齐后的K线更新周阴线与1000日偏离筛选
+        id: screen
+        run: |
+          python -m pipeline.weekly_yin
+          python -m pipeline.price_deviation
+          python -m pipeline.price_deviation_fundamentals --refresh-dividends --refresh-profits
+
       - name: 保存K线缓存
         if: always()
         continue-on-error: true
@@ -123,6 +145,9 @@ jobs:
           OUTCOME_UPDATE: ${{ steps.update.outcome }}
           OUTCOME_REPAIR: ${{ steps.repair.outcome }}
           OUTCOME_FUNDS: ${{ steps.funds.outcome }}
+          OUTCOME_ETFSHARES: ${{ steps.etfshares.outcome }}
+          OUTCOME_SCREEN: ${{ steps.screen.outcome }}
+          OUTCOME_INDICES: ${{ steps.indices.outcome }}
           OUTCOME_CBONDS: ${{ steps.cbonds.outcome }}
           OUTCOME_HK: ${{ steps.hk.outcome }}
           OUTCOME_SOCIAL: ${{ steps.social.outcome }}

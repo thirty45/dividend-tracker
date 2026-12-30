@@ -31,7 +31,12 @@ h3 { font-size: 15px; margin: 18px 0 6px; }
 .meta, .muted { color: var(--muted); font-size: 12px; }
 .toolbar { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
 #search { flex: 1 1 220px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
-.tabs { display: flex; gap: 6px; }
+.tabs { display: flex; gap: 6px; max-width: 100%; min-width: 0; overflow-x: auto; }
+.tabs button { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 960px) {
+  .tabs { width: 100%; padding-bottom: 3px; scrollbar-width: thin; }
+  #search { min-width: 0; }
+}
 .tabs button, .back {
   border: 1px solid var(--line); background: var(--card); color: var(--text);
   padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
@@ -207,6 +212,25 @@ footer { text-align: center; padding: 18px 10px 30px; }
 .rank-ma60-table { width: max-content; min-width: 100%; }
 .rank-ma60-table th, .rank-ma60-table td { white-space: nowrap; }
 
+/* 首页两个 1000 日偏离值区间，完整列出匹配股票。 */
+.price-deviation-screen { grid-column: 1 / -1; min-width: 0; margin-bottom: 2px; }
+.price-deviation-screen > .rank-title { margin: 2px 0 4px; }
+.deviation-formula { margin: 0 0 5px; color: var(--text); font-size: 13px; }
+.deviation-note { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.price-deviation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rank-deviation { min-width: 0; }
+.rank-deviation .rank-title { flex-wrap: wrap; }
+.rank-deviation-scroll { max-height: 360px; }
+.rank-deviation-table { min-width: 480px; }
+.rank-deviation-table th, .rank-deviation-table td { white-space: nowrap; }
+.rank-deviation-table a { color: inherit; text-decoration: none; }
+.rank-deviation-table a:hover { color: var(--blue); text-decoration: underline; }
+.deviation-value { font-weight: 600; }
+.deviation-coverage { margin: 7px 0 0; }
+@media (max-width: 900px) {
+  .price-deviation-grid { grid-template-columns: 1fr; }
+}
+
 /* 高管增持排名表（全宽） */
 .insider-rank { margin: 0 0 12px; }
 .insider-rank .rank-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
@@ -340,3 +364,17 @@ footer { text-align: center; padding: 18px 10px 30px; }
 
 button.linkish{background:none;border:none;color:#2563eb;cursor:pointer;padding:0;font:inherit;text-decoration:underline}
 button.linkish:hover{color:#1d4ed8}
+
+.etf-shares-home { margin: 12px 0 16px; }
+#etf-shares-info { margin: 3px 0 8px; }
+#etf-shares-table { min-width: 790px; }
+#etf-shares-table th, #etf-shares-table td { text-align: right; white-space: nowrap; }
+#etf-shares-table th:first-child, #etf-shares-table td:first-child { text-align: left; }
+#etf-shares-table tbody tr { cursor: pointer; }
+#etf-shares-table tbody tr:hover { background: var(--hover, rgba(127,127,127,.08)); }
+#view-etf-share-detail #etf-share-chart { height: 420px; min-height: 320px; width: 100%; }
+#view-etf-share-detail h3 { margin: 18px 0 8px; }
+@media (max-width: 640px) {
+  #view-etf-share-detail #etf-share-chart { height: 360px; }
+  #etf-shares-table { font-size: 12px; }
+}

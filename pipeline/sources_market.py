@@ -299,40 +299,60 @@ def probe_latest_bar_date(code):
     return None
 
 
-def fetch_dividend_details(start_date, end_date, page_size=500):
+def fetch_dividend_details(start_date, end_date, page_size=500, require_complete=False):
     """区间内已实施分红明细 -> {code: [{ex_date, record_date, report_date,
     profile, cash_per10}]}。用于K线图上标注除权除息日（S标志）。"""
     out = {}
     page = 1
+    expected = None
+    records_seen = 0
     while True:
         j = fetch_json(DC_WEB_URL, params={
             "reportName": "RPT_SHAREBONUS_DET",
             "columns": ("SECURITY_CODE,EX_DIVIDEND_DATE,EQUITY_RECORD_DATE,"
-                        "REPORT_DATE,IMPL_PLAN_PROFILE,PRETAX_BONUS_RMB"),
+                        "REPORT_DATE,IMPL_PLAN_PROFILE,PRETAX_BONUS_RMB" +
+                        (",BONUS_RATIO,IT_RATIO" if require_complete else "")),
             "filter": "(EX_DIVIDEND_DATE>='%s')(EX_DIVIDEND_DATE<='%s')"
                       % (start_date, end_date),
             "pageSize": str(page_size), "pageNumber": str(page),
-            "sortColumns": "EX_DIVIDEND_DATE", "sortTypes": "1",
+            "sortColumns": "EX_DIVIDEND_DATE,SECURITY_CODE,REPORT_DATE" if require_complete else "EX_DIVIDEND_DATE",
+            "sortTypes": "1,1,1" if require_complete else "1",
             "source": "WEB", "client": "WEB"},
             referer="https://data.eastmoney.com/", retries=4, delay=1.0)
         res = j.get("result") or {}
         data = res.get("data") or []
+        if require_complete:
+            count = res.get("count")
+            pages = res.get("pages")
+            if (j.get("success") is not True or not isinstance(count, int) or
+                    not isinstance(pages, int) or count < 0 or pages != (count + page_size - 1) // page_size or
+                    len(data) != min(page_size, max(count - (page - 1) * page_size, 0)) or
+                    (expected is not None and count != expected)):
+                raise ValueError("除息记录分页不完整，页码 %d" % page)
+            expected = count
+            records_seen += len(data)
         for r in data:
             code = r.get("SECURITY_CODE")
             ex = (r.get("EX_DIVIDEND_DATE") or "")[:10]
             if not code or not ex:
                 continue
-            out.setdefault(code, []).append({
+            record = {
                 "ex_date": ex,
                 "record_date": (r.get("EQUITY_RECORD_DATE") or "")[:10],
                 "report_date": (r.get("REPORT_DATE") or "")[:10],
                 "profile": r.get("IMPL_PLAN_PROFILE") or "",
                 "cash_per10": r.get("PRETAX_BONUS_RMB"),
-            })
+            }
+            if require_complete:
+                record["bonus_per10"] = r.get("BONUS_RATIO")
+                record["transfer_per10"] = r.get("IT_RATIO")
+            out.setdefault(code, []).append(record)
         pages = res.get("pages") or 0
         if page >= pages or not data:
             break
         page += 1
+    if require_complete and records_seen != expected:
+        raise ValueError("除息记录总数与接口不一致")
     return out
 
 

@@ -28,7 +28,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 
 from pipeline.net import SourceGuard, fetch_json  # noqa: E402
-from pipeline.kline import valid_bars, usable_bar, coverage_fields as _coverage_fields, merge_bars as _merge_bars
+from pipeline.kline import valid_bars, usable_bar, coverage_fields as _coverage_fields, merge_bars as _merge_bars, weekly_yin_fields
 
 CLIST_URL = "https://push2delay.eastmoney.com/api/qt/clist/get"
 CLIST_FALLBACK_URL = "https://push2.eastmoney.com/api/qt/clist/get"
@@ -844,6 +844,7 @@ def build():
             "down7": _streak(bars, 7, "down"),
             "yin7": _streak(bars, 7, "yin"),
             "yang7": _streak(bars, 7, "yang"),
+            **weekly_yin_fields(bars, kline_date or today),
             "boll5": _streak_below_boll(bars, 5),
             "dy": dy,
             "pe": _num(q.get("f115")),

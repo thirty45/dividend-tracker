@@ -2,6 +2,7 @@
 
 步骤结果来自环境变量 OUTCOME_<模块>；数据日期从 data/ 下的产物读取，不使用运行日期。
 """
+import datetime
 import json
 import os
 import sys
@@ -66,6 +67,36 @@ def rows():
         cb.get('source') or 'push2', (cb.get('total') or {}).get('listed', '—'),
         (cb.get('total') or {}).get('pending', '—'))))
     out.append(('红利/宽基基金', 'funds', _load('funds.json').get('date', ''), ''))
+    # ETF 以昨日为抓取上限，盘后更新时不能直接要求当日有数据。
+    snapshots = sorted((BASE / 'data' / 'meta').glob('etf_shares_????.json'))
+    etf = _load('meta/' + snapshots[-1].name) if snapshots else {}
+    dates = etf.get('calendar') or []
+    cutoff = etf.get('as_of') or ''
+    out.append(('ETF期权标的总份额', 'etfshares', dates[-1] if dates else '',
+                '抓取上限 %s · 有记录的 ETF %d/9' % (cutoff or '—', sum(
+                    bool(item.get('records')) for item in etf.get('items', []))),
+                bool(etf.get('stale')) or not dates or not cutoff or
+                bool(trade and cutoff < (datetime.date.fromisoformat(trade) - datetime.timedelta(days=1)).isoformat())))
+    deviation = _load('meta/price_deviation_1000.json')
+    coverage = deviation.get('coverage') or {}
+    out.append(('1000日偏离', 'screen', deviation.get('date', ''),
+                '原快照可计算 %d/%d' % (coverage.get('eligible', 0), coverage.get('total', 0)),
+                not coverage.get('eligible')))
+    for name, snap in [('A股', a), ('港股通', hk)]:
+        ready = sum(bool(item.get('yin5w_ready')) for item in snap.get('items', []))
+        out.append((name + '连续5周阴线', 'screen', snap.get('date', ''),
+                    '有足够周K数据 %d/%d' % (ready, len(snap.get('items', []))), not ready))
+    indices = _load('indices/manifest.json').get('items') or []
+    index_dates = [(item.get('price') or {}).get('end') or '' for item in indices]
+    coverage = {
+        key: sum(bool((item.get('metrics') or {}).get(key, {}).get('count')) for item in indices)
+        for key in ('pe', 'pb', 'dy', 'roe')
+    }
+    out.append(('指数行情与估值', 'indices', min(index_dates) if index_dates else '',
+                '行情 %d/7 · 历史有记录的指数数目：PE %d/7 · PB %d/7 · 股息率 %d/7 · ROE %d/7；最新日期见指数页' % (
+                    sum(bool(date) for date in index_dates), coverage['pe'], coverage['pb'],
+                    coverage['dy'], coverage['roe']),
+                len(indices) != 7 or any(item.get('refresh_error') for item in indices)))
     out.append(('社保基金', 'social', _load('meta/social_security.json').get('report_date', ''), '季报口径'))
     out.append(('国资红利', 'soe', _load('meta/soe.json').get('date', ''), ''))
     out.append(('调仓提醒', 'rebalance', _load('meta/rebalance.json').get('as_of', ''), ''))
@@ -79,7 +110,7 @@ def main():
         outcome = os.environ.get('OUTCOME_' + step.upper(), '') or '—'
         flag = ''
         # 社保是季报口径，不和交易日比较；A股K线另按陈旧比例 >10% 判定
-        if any(forced) or (step != 'social' and trade and (not date or date < trade)):
+        if any(forced) or (step not in ('social', 'etfshares') and trade and (not date or date < trade)):
             flag = ' ⚠️陈旧'
             print('::warning title=%s 数据陈旧::数据日期 %s，A股交易日 %s' % (name, date or '无', trade))
         lines.append('| %s | %s | %s%s | %s |' % (name, outcome, date or '—', flag, note))

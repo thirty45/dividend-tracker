@@ -7,6 +7,7 @@
 import argparse
 import datetime
 import json
+import math
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -21,6 +22,12 @@ from pipeline import sources_market as sm  # noqa: E402
 def load_config():
     with open(os.path.join(BASE, "config.json"), encoding="utf-8") as f:
         return json.load(f)
+
+
+def below_ttm_yield_floor(value, threshold):
+    """用未舍入的 TTM 百分比判定。缺少行情时交由后续规则处理。"""
+    return (value is not None and value < threshold
+            and not math.isclose(value, threshold, rel_tol=1e-12))
 
 
 def main():
@@ -121,15 +128,19 @@ def main():
     end = datetime.date.today()
     start = end - datetime.timedelta(days=366)
     bonus = sm.fetch_sharebonus(start.isoformat(), end.isoformat())
+    if not bonus:
+        raise RuntimeError("近一年现金分红数据为空，停止重建股票池")
     val = {v["SECURITY_CODE"]: v for v in valuation if v.get("SECURITY_CODE")}
     high = []
+    ttm_yields = {}
     for code, v in val.items():
         close = v.get("CLOSE_PRICE")
-        mv = v.get("TOTAL_MARKET_CAP")
-        if not close or not mv:
+        if not close:
             continue
         dy = bonus.get(code, 0.0) / close * 100.0
-        if dy >= cfg["high_yield_min_pct"] and mv >= cfg["high_yield_min_mv"]:
+        ttm_yields[code] = dy
+        mv = v.get("TOTAL_MARKET_CAP")
+        if mv and dy >= cfg["high_yield_min_pct"] and mv >= cfg["high_yield_min_mv"]:
             high.append(code)
     print("   高股息(股息率TTM>=%.1f%%, 市值>=100亿): %d 只"
           % (cfg["high_yield_min_pct"], len(high)))
@@ -151,6 +162,14 @@ def main():
                 del stocks[code]
     print("   按代码前缀 %s 剔除 %d 只" %
           (", ".join(exclude_prefixes) or "无", len(removed_prefix)))
+
+    min_ttm_pct = cfg.get("min_ttm_yield_pct", 1.0)
+    # 避免二进制浮点误差将恰好达标的股息率判为低于门槛。
+    removed_ttm = [code for code in stocks
+                   if below_ttm_yield_floor(ttm_yields.get(code), min_ttm_pct)]
+    for code in removed_ttm:
+        del stocks[code]
+    print("   剔除股息率 TTM < %g%% 的股票 %d 只" % (min_ttm_pct, len(removed_ttm)))
 
     print("5/5 剔除分红/退市不合格股票 ...")
     n_dy = cfg.get("dividend_years", 3)

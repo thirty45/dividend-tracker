@@ -26,6 +26,7 @@
   },
   "high_yield_min_pct": 3.0,
   "high_yield_min_mv": 10000000000,
+  "min_ttm_yield_pct": 1.0,
   "dividend_years": 3,
   "min_yield_years": 3,
   "min_yield_pct": 1.0,

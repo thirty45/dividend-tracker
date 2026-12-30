@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>红利股票跟踪</title>
-  <link rel="stylesheet" href="style.css?v=20261024-backtest-v2">
-  <script src="https://cdn.staticfile.org/echarts/5.5.0/echarts.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=20261230-integrated-v1">
+  <link rel="stylesheet" href="indices.css?v=20261230-integrated-v1">
+  <script src="vendor/echarts-5.5.0.min.js"></script>
   <script>window.echarts||document.write('<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"><\/script>');</script>
   <script src="https://cdn.staticfile.org/pinyin-pro/3.26.0/index.js"></script>
   <script>window.pinyinPro||document.write('<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"><\/script>');</script>
@@ -22,6 +23,7 @@
         <button id="tab-list" class="active">股票列表</button>
         <button id="tab-boards">板块市值排名</button>
         <button id="tab-funds">红利/宽基基金</button>
+        <button id="tab-indices">指数行情</button>
         <button id="tab-cbonds">可转债</button>
         <button id="tab-hk">港股通</button>
         <button id="tab-social">社保基金</button>
@@ -33,6 +35,7 @@
     </div>
   </header>
   <main>
+    <section id="view-indices" hidden aria-label="指数历史行情与估值"></section>
     <section id="view-list">
       <div id="rebalance" class="rebalance">
         <div class="rank-title">
@@ -59,6 +62,13 @@
         <div id="rebalance-note" class="muted"></div>
       </div>
       <div id="rankings" class="rankings"></div>
+      <section id="etf-shares-home" class="etf-shares-home">
+        <div class="rank-title">沪深 ETF 期权标的 · 每日总份额</div>
+        <div id="etf-shares-info" class="muted"></div>
+        <div class="table-wrap">
+          <table id="etf-shares-table"></table>
+        </div>
+      </section>
       <div id="insider-rank" class="insider-rank" hidden>
         <div class="rank-title">近1年高管增持 · 最近在前</div>
         <div class="table-wrap">
@@ -590,8 +600,17 @@
       <h3>单位净值走势</h3>
       <div id="fd-chart"></div>
     </section>
+    <section id="view-etf-share-detail" hidden>
+      <button id="etf-share-back" class="back">← 返回首页</button>
+      <h2 id="etf-share-title"></h2>
+      <div id="etf-share-sub" class="muted"></div>
+      <h3 id="etf-share-chart-title">当年每日总份额（亿份）</h3>
+      <div id="etf-share-chart"></div>
+      <div id="etf-share-detail-note" class="muted"></div>
+    </section>
   </main>
-  <footer class="muted">数据来源：东方财富 / 新浪财经 / 天天基金 · 仅供学习参考 · 工作日 18:00 后自动更新</footer>
-  <script src="app.js?v=20261024-backtest-v2"></script>
+  <footer class="muted">数据来源：东方财富 / 新浪财经 / 天天基金 · ETF份额：<a href="https://www.sse.com.cn/market/funddata/volumn/etfvolumn/" target="_blank" rel="noopener">上交所</a> / <a href="https://www.szse.cn/market/fund/volume/etf/index.html" target="_blank" rel="noopener">深交所</a> · 仅供学习参考 · 工作日 18:00 启动更新（北京时间）</footer>
+  <script src="indices.js?v=20261230-integrated-v1"></script>
+  <script src="app.js?v=20261230-integrated-v1"></script>
 </body>
 </html>
