@@ -4,7 +4,7 @@
   "display_unit": "亿份",
   "source_unit": "万份",
   "calendar_source": "上交所全市场ETF总份额日表；深交所已核验行和股票市场快照仅补充有效交易日，不取目标ETF交集",
-  "as_of": "2026-12-30",
+  "as_of": "2026-12-31",
   "calendar": [
     "2026-01-05",
     "2026-01-06",
@@ -246,7 +246,8 @@
     "2026-12-25",
     "2026-12-28",
     "2026-12-29",
-    "2026-12-30"
+    "2026-12-30",
+    "2026-12-31"
   ],
   "coverage": {
     "SSE_checked_dates": [
@@ -509,32 +510,33 @@
       "2026-12-25",
       "2026-12-28",
       "2026-12-29",
-      "2026-12-30"
+      "2026-12-30",
+      "2026-12-31"
     ],
     "SSE_missing_codes": {},
     "SZSE_ranges": {
       "159919": [
         {
           "start": "2026-01-01",
-          "end": "2026-12-30"
+          "end": "2026-12-31"
         }
       ],
       "159915": [
         {
           "start": "2026-01-01",
-          "end": "2026-12-30"
+          "end": "2026-12-31"
         }
       ],
       "159922": [
         {
           "start": "2026-01-01",
-          "end": "2026-12-30"
+          "end": "2026-12-31"
         }
       ],
       "159901": [
         {
           "start": "2026-01-01",
-          "end": "2026-12-30"
+          "end": "2026-12-31"
         }
       ]
     },
@@ -2232,6 +2234,13 @@
           "raw_shares": 2720586.68,
           "source_unit": "万份",
           "shares_billion": 272.058668
+        },
+        {
+          "code": "510050",
+          "date": "2026-12-31",
+          "raw_shares": 2731296.68,
+          "source_unit": "万份",
+          "shares_billion": 273.129668
         }
       ]
     },
@@ -3926,6 +3935,13 @@
           "raw_shares": 6824118.77,
           "source_unit": "万份",
           "shares_billion": 682.411877
+        },
+        {
+          "code": "510300",
+          "date": "2026-12-31",
+          "raw_shares": 7185018.77,
+          "source_unit": "万份",
+          "shares_billion": 718.501877
         }
       ]
     },
@@ -5620,6 +5636,13 @@
           "raw_shares": 1437416.86,
           "source_unit": "万份",
           "shares_billion": 143.741686
+        },
+        {
+          "code": "510500",
+          "date": "2026-12-31",
+          "raw_shares": 1448296.86,
+          "source_unit": "万份",
+          "shares_billion": 144.829686
         }
       ]
     },
@@ -7314,6 +7337,13 @@
           "raw_shares": 10817666.82,
           "source_unit": "万份",
           "shares_billion": 1081.766682
+        },
+        {
+          "code": "588000",
+          "date": "2026-12-31",
+          "raw_shares": 10744766.82,
+          "source_unit": "万份",
+          "shares_billion": 1074.476682
         }
       ]
     },
@@ -9008,6 +9038,13 @@
           "raw_shares": 8510862.81,
           "source_unit": "万份",
           "shares_billion": 851.086281
+        },
+        {
+          "code": "588080",
+          "date": "2026-12-31",
+          "raw_shares": 8468262.81,
+          "source_unit": "万份",
+          "shares_billion": 846.826281
         }
       ]
     },
@@ -10702,6 +10739,13 @@
           "raw_shares": 2143461.66,
           "source_unit": "万份",
           "shares_billion": 214.346166
+        },
+        {
+          "code": "159919",
+          "date": "2026-12-31",
+          "raw_shares": 2173431.66,
+          "source_unit": "万份",
+          "shares_billion": 217.343166
         }
       ]
     },
@@ -12396,6 +12440,13 @@
           "raw_shares": 6868645.49,
           "source_unit": "万份",
           "shares_billion": 686.864549
+        },
+        {
+          "code": "159915",
+          "date": "2026-12-31",
+          "raw_shares": 6929345.49,
+          "source_unit": "万份",
+          "shares_billion": 692.934549
         }
       ]
     },
@@ -14090,6 +14141,13 @@
           "raw_shares": 977067.67,
           "source_unit": "万份",
           "shares_billion": 97.706767
+        },
+        {
+          "code": "159922",
+          "date": "2026-12-31",
+          "raw_shares": 974267.67,
+          "source_unit": "万份",
+          "shares_billion": 97.426767
         }
       ]
     },
@@ -15784,14 +15842,19 @@
           "raw_shares": 124733.49,
           "source_unit": "万份",
           "shares_billion": 12.473349
+        },
+        {
+          "code": "159901",
+          "date": "2026-12-31",
+          "raw_shares": 123543.49,
+          "source_unit": "万份",
+          "shares_billion": 12.354349
         }
       ]
     }
   ],
-  "updated_at": "2026-12-31T11:50:14Z",
-  "last_success_at": "2026-12-30T17:32:31Z",
-  "stale": true,
-  "errors": [
-    "SZSE 159919 2026-12-16..2026-12-30: 请求失败(2次): https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=scsj_fund_jjgm&jjlb=ETF&txtStart=2026-12-16&txtEnd=2026-12-30&txtDm=159919&PAGENO=1 -> TimeoutError('The read operation timed out')"
-  ]
+  "updated_at": "2026-12-31T17:47:52Z",
+  "last_success_at": "2026-12-31T17:47:52Z",
+  "stale": false,
+  "errors": []
 }
