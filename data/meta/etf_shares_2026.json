@@ -15788,8 +15788,10 @@
       ]
     }
   ],
-  "updated_at": "2026-12-30T17:32:31Z",
+  "updated_at": "2026-12-31T11:50:14Z",
   "last_success_at": "2026-12-30T17:32:31Z",
-  "stale": false,
-  "errors": []
+  "stale": true,
+  "errors": [
+    "SZSE 159919 2026-12-16..2026-12-30: 请求失败(2次): https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=scsj_fund_jjgm&jjlb=ETF&txtStart=2026-12-16&txtEnd=2026-12-30&txtDm=159919&PAGENO=1 -> TimeoutError('The read operation timed out')"
+  ]
 }
