@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "year": 2027,
+  "display_unit": "亿份",
+  "source_unit": "万份",
+  "calendar_source": "上交所全市场ETF总份额日表；深交所已核验行和股票市场快照仅补充有效交易日，不取目标ETF交集",
+  "as_of": "2027-01-01",
+  "calendar": [],
+  "coverage": {
+    "SSE_checked_dates": [
+      "2027-01-01"
+    ],
+    "SSE_missing_codes": {},
+    "SZSE_ranges": {
+      "159919": [
+        {
+          "start": "2027-01-01",
+          "end": "2027-01-01"
+        }
+      ],
+      "159915": [
+        {
+          "start": "2027-01-01",
+          "end": "2027-01-01"
+        }
+      ],
+      "159922": [
+        {
+          "start": "2027-01-01",
+          "end": "2027-01-01"
+        }
+      ],
+      "159901": [
+        {
+          "start": "2027-01-01",
+          "end": "2027-01-01"
+        }
+      ]
+    },
+    "missing_dates": {}
+  },
+  "items": [
+    {
+      "code": "510050",
+      "name": "上证50ETF",
+      "exchange": "SSE",
+      "records": []
+    },
+    {
+      "code": "510300",
+      "name": "沪深300ETF",
+      "exchange": "SSE",
+      "records": []
+    },
+    {
+      "code": "510500",
+      "name": "中证500ETF",
+      "exchange": "SSE",
+      "records": []
+    },
+    {
+      "code": "588000",
+      "name": "科创50ETF",
+      "exchange": "SSE",
+      "records": []
+    },
+    {
+      "code": "588080",
+      "name": "科创板50ETF",
+      "exchange": "SSE",
+      "records": []
+    },
+    {
+      "code": "159919",
+      "name": "嘉实沪深300ETF",
+      "exchange": "SZSE",
+      "records": []
+    },
+    {
+      "code": "159915",
+      "name": "创业板ETF",
+      "exchange": "SZSE",
+      "records": []
+    },
+    {
+      "code": "159922",
+      "name": "中证500ETF",
+      "exchange": "SZSE",
+      "records": []
+    },
+    {
+      "code": "159901",
+      "name": "深证100ETF",
+      "exchange": "SZSE",
+      "records": []
+    }
+  ],
+  "updated_at": "2027-01-01T17:57:27Z",
+  "last_success_at": "2027-01-01T17:57:27Z",
+  "stale": false,
+  "errors": []
+}
